@@ -138,6 +138,16 @@ class FormularioContacto(models.Model):
     def __str__(self):
         return f"{self.asunto} - {self.usuario.username}"
     
+# ==================== NUEVO MODELO PARA RESPUESTAS DE CONSULTAS ====================
+class RespuestaConsulta(models.Model):
+    consulta = models.ForeignKey(FormularioContacto, on_delete=models.CASCADE, related_name='respuestas')
+    respondido_por = models.ForeignKey(User, on_delete=models.CASCADE)
+    respuesta = models.TextField()
+    creado_en = models.DateTimeField(auto_now_add=True)
+    
+    def __str__(self):
+        return f"Respuesta a {self.consulta.asunto} por {self.respondido_por.username}"
+    
 # ==================== MODELOS FORO COMUNITARIO ====================
 # ==================== MODELOS FORO COMUNITARIO ====================
 

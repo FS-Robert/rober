@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.models import User
 from django.http import JsonResponse
 from .models import (
-    UserProfile, Recurso, CategoriaRecurso, FormularioContacto,
+    UserProfile, Recurso, CategoriaRecurso, FormularioContacto, RespuestaConsulta,
     CategoriaForo, HiloForo, RespuestaForo
 )
 from .forms import RecursoForm, UserForm, UserProfileForm
@@ -126,6 +126,11 @@ def tests_psicologicos(request):
 
 @login_required
 def formulario_contacto(request):
+    # Obtener consultas del usuario si es paciente
+    consultas_usuario = None
+    if hasattr(request.user, 'userprofile') and request.user.userprofile.es_paciente():
+        consultas_usuario = FormularioContacto.objects.filter(usuario=request.user).order_by('-creado_en')
+    
     if request.method == 'POST':
         tipo_consulta = request.POST.get('tipo_consulta')
         asunto = request.POST.get('asunto')
@@ -138,9 +143,11 @@ def formulario_contacto(request):
             mensaje=mensaje
         )
         messages.success(request, 'Tu consulta ha sido enviada correctamente.')
-        return redirect('miapp:index')
+        return redirect('miapp:formulario_contacto')
     
-    return render(request, 'miapp/formulario_contacto.html')
+    return render(request, 'miapp/formulario_contacto.html', {
+        'consultas_usuario': consultas_usuario
+    })
 
 # ==================== DASHBOARDS ====================
 
@@ -293,7 +300,12 @@ def admin_consultas(request):
         respuesta = request.POST.get('respuesta')
         
         consulta = get_object_or_404(FormularioContacto, id=consulta_id)
-        consulta.respuesta = respuesta
+        # Crear respuesta usando el nuevo modelo
+        RespuestaConsulta.objects.create(
+            consulta=consulta,
+            respondido_por=request.user,
+            respuesta=respuesta
+        )
         consulta.respondido = True
         consulta.save()
         messages.success(request, 'Respuesta enviada exitosamente')
@@ -375,7 +387,12 @@ def pasante_consultas(request):
         respuesta = request.POST.get('respuesta')
         
         consulta = get_object_or_404(FormularioContacto, id=consulta_id)
-        consulta.respuesta = respuesta
+        # Crear respuesta usando el nuevo modelo
+        RespuestaConsulta.objects.create(
+            consulta=consulta,
+            respondido_por=request.user,
+            respuesta=respuesta
+        )
         consulta.respondido = True
         consulta.save()
         messages.success(request, 'Respuesta enviada exitosamente')

@@ -3,6 +3,7 @@
 {% block title %}Gestión de Consultas - Admin{% endblock %}
 
 {% block content %}
+
 <div class="container-fluid">
     <div class="row">
         <div class="col-12">
@@ -25,7 +26,7 @@
                                 {{ consulta.asunto }}
                             </h5>
                             <small>
-                                <i class="fas fa-user me-1"></i>{{ consulta.usuario.username }} | 
+                                <i class="fas fa-user me-1"></i>{{ consulta.usuario.username }} |
                                 <i class="fas fa-calendar me-1"></i>{{ consulta.creado_en|date:"d/m/Y H:i" }}
                             </small>
                         </div>
@@ -41,20 +42,41 @@
                             <div class="bg-light p-3 rounded mb-3">
                                 {{ consulta.mensaje|linebreaks }}
                             </div>
-                            
-                            {% if consulta.respondido %}
+
+                            <!-- Mostrar respuestas existentes -->
+                            {% if consulta.respuestas.all %}
                             <h6 class="text-success">
-                                <i class="fas fa-check-circle me-2"></i>Respuesta enviada:
+                                <i class="fas fa-reply me-2"></i>Respuestas anteriores:
                             </h6>
-                            <div class="bg-success bg-opacity-10 p-3 rounded">
-                                {{ consulta.respuesta|linebreaks }}
+                            {% for respuesta in consulta.respuestas.all %}
+                            <div class="card border-success mb-3">
+                                <div class="card-header bg-success bg-opacity-10 py-2">
+                                    <small class="text-success">
+                                        <i class="fas fa-user me-1"></i>
+                                        Respondido por: 
+                                        <strong>
+                                            {% if respuesta.respondido_por.userprofile.tipo_usuario == 'admin' %}
+                                            Administrador
+                                            {% elif respuesta.respondido_por.userprofile.tipo_usuario == 'pasante' %}
+                                            Pasante {{ respuesta.respondido_por.first_name }}
+                                            {% else %}
+                                            {{ respuesta.respondido_por.username }}
+                                            {% endif %}
+                                        </strong>
+                                        el {{ respuesta.creado_en|date:"d/m/Y H:i" }}
+                                    </small>
+                                </div>
+                                <div class="card-body py-3">
+                                    {{ respuesta.respuesta|linebreaks }}
+                                </div>
                             </div>
+                            {% endfor %}
                             {% endif %}
                         </div>
                         <div class="col-md-4">
                             <div class="card">
                                 <div class="card-body">
-                                    <h6>Gestionar Consulta</h6>
+                                    <h6>Responder Consulta</h6>
                                     
                                     <div class="mb-3">
                                         <strong>Estado:</strong>
@@ -62,30 +84,21 @@
                                             {{ consulta.respondido|yesno:"Respondida,Pendiente" }}
                                         </span>
                                     </div>
-                                    
-                                    {% if not consulta.respondido %}
+
                                     <hr>
                                     <form method="post">
                                         {% csrf_token %}
                                         <input type="hidden" name="consulta_id" value="{{ consulta.id }}">
                                         <div class="mb-3">
                                             <label class="form-label">Tu respuesta:</label>
-                                            <textarea name="respuesta" class="form-control" rows="5" 
-                                                      placeholder="Escribe una respuesta profesional y comprensiva..." 
+                                            <textarea name="respuesta" class="form-control" rows="5"
+                                                      placeholder="Escribe una respuesta profesional y comprensiva..."
                                                       required></textarea>
                                         </div>
                                         <button type="submit" class="btn btn-success w-100">
                                             <i class="fas fa-paper-plane me-2"></i>Enviar Respuesta
                                         </button>
                                     </form>
-                                    {% else %}
-                                    <div class="alert alert-success">
-                                        <i class="fas fa-check-circle me-2"></i>
-                                        <strong>Respondida</strong>
-                                        <br>
-                                        <small>El {{ consulta.creado_en|date:"d/m/Y" }}</small>
-                                    </div>
-                                    {% endif %}
                                 </div>
                             </div>
                         </div>
@@ -106,4 +119,5 @@
         {% endfor %}
     </div>
 </div>
+
 {% endblock %}
