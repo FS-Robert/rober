@@ -2,7 +2,7 @@ import os
 import django
 import sys
 
-# Agregar el directorio del proyecto al path de Python
+# Agregar el directorio del proyecto al path de Pythonnnnn
 project_root = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(project_root)
 
