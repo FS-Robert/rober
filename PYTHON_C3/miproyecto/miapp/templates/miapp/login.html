@@ -66,15 +66,8 @@
 
                     <!-- Formulario Compacto -->
                     <div class="p-4">
-                        {% if messages %}
-                            {% for message in messages %}
-                                <div class="alert alert-{{ message.tags }} alert-dismissible fade show py-2">
-                                    <small>{{ message }}</small>
-                                    <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
-                                </div>
-                            {% endfor %}
-                        {% endif %}
-
+                        <!-- QUITÉ LOS MENSAJES PARA EVITAR QUE SE MUESTREN DESPUÉS DEL LOGOUT -->
+                        
                         <form method="post" action="{% url 'miapp:login' %}">
                             {% csrf_token %}
                             
@@ -94,8 +87,6 @@
                                 <i class="fas fa-sign-in-alt me-2"></i>INICIAR SESIÓN
                             </button>
                         </form>
-
-                        <!-- 👇 QUITÉ el botón "Volver al inicio" -->
                     </div>
                 </div>
             </div>

@@ -6,8 +6,7 @@ from django.contrib.auth.models import User
 from django.http import JsonResponse
 from .models import (
     UserProfile, Recurso, CategoriaRecurso, FormularioContacto,
-    # AGREGAR ESTAS IMPORTACIONES DEL FORO:
-    CategoriaForo, HiloForo, RespuestaForo, VotoHilo, VotoRespuesta
+    CategoriaForo, HiloForo, RespuestaForo
 )
 from .forms import RecursoForm, UserForm, UserProfileForm
 
@@ -44,6 +43,65 @@ def redirigir_segun_tipo_usuario(user):
 def custom_logout(request):
     logout(request)
     return redirect('miapp:login')
+
+@login_required
+def mi_perfil(request):
+    """Vista para mostrar el perfil del usuario"""
+    user_profile = request.user.userprofile
+    
+    # Obtener nombre completo
+    nombre_completo = obtener_nombre_completo(request.user)
+    
+    # Estadísticas del usuario
+    stats = {
+        'total_consultas': FormularioContacto.objects.filter(usuario=request.user).count(),
+        'consultas_respondidas': FormularioContacto.objects.filter(usuario=request.user, respondido=True).count(),
+        'hilos_creados': HiloForo.objects.filter(creado_por=request.user).count(),
+        'respuestas_creadas': RespuestaForo.objects.filter(creado_por=request.user).count(),
+    }
+    
+    # Consultas recientes del usuario
+    consultas_recientes = FormularioContacto.objects.filter(
+        usuario=request.user
+    ).order_by('-creado_en')[:5]
+    
+    # Hilos recientes del usuario
+    hilos_recientes = HiloForo.objects.filter(
+        creado_por=request.user
+    ).order_by('-creado_en')[:5]
+    
+    context = {
+        'user_profile': user_profile,
+        'nombre_completo': nombre_completo,
+        'stats': stats,
+        'consultas_recientes': consultas_recientes,
+        'hilos_recientes': hilos_recientes,
+    }
+    
+    return render(request, 'miapp/mi_perfil.html', context)
+
+def obtener_nombre_completo(user):
+    """Función auxiliar para obtener el nombre completo del usuario"""
+    # Intentar obtener de UserProfile si existe
+    if hasattr(user, 'userprofile'):
+        user_profile = user.userprofile
+        # Verificar si tiene primer_nombre y primer_apellido
+        if hasattr(user_profile, 'primer_nombre') and user_profile.primer_nombre:
+            nombre = user_profile.primer_nombre
+            apellido = user_profile.primer_apellido if hasattr(user_profile, 'primer_apellido') and user_profile.primer_apellido else ""
+            if nombre and apellido:
+                return f"{nombre} {apellido}"
+            elif nombre:
+                return nombre
+    
+    # Si no hay en UserProfile, intentar con los campos estándar de User
+    if user.first_name and user.last_name:
+        return f"{user.first_name} {user.last_name}"
+    elif user.first_name:
+        return user.first_name
+    else:
+        # Si no hay nombre, usar el username
+        return user.username
 
 def index(request):
     return render(request, 'miapp/index.html')
@@ -324,27 +382,11 @@ def pasante_consultas(request):
     
     return render(request, 'miapp/pasante/consultas.html', {'consultas': consultas})
 
-# ==================== VISTAS FORO COMUNITARIO ====================# ==================== VISTAS FORO COMUNITARIO ====================
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages
-from django.contrib.auth.models import User
-from django.http import JsonResponse
-from .models import (
-    UserProfile, Recurso, CategoriaRecurso, FormularioContacto,
-    # AGREGAR ESTAS IMPORTACIONES DEL FORO:
-    CategoriaForo, HiloForo, RespuestaForo
-)
-from .forms import RecursoForm, UserForm, UserProfileForm
+# ==================== VISTAS FORO COMUNITARIO ====================
 
-# ... (tus vistas existentes aquí)
-
-# ==================== VISTAS FORO COMUNITARIO SIMPLIFICADAS ==
 @login_required
 def foro_comunitario(request):
     """Vista principal del foro comunitario"""
-    # Crear categorías por defecto si no existen
     if not CategoriaForo.objects.exists():
         categorias_default = [
             {'nombre': 'Experiencias Personales', 'color': '#6C63FF', 'orden': 1},
@@ -361,27 +403,22 @@ def foro_comunitario(request):
     
     categorias = CategoriaForo.objects.filter(es_activa=True).order_by('orden')
     
-    # Filtros - solo se aplican cuando se presiona el botón
     categoria_id = request.GET.get('categoria', '')
     orden = request.GET.get('orden', 'recientes')
     
-    # Query base
     hilos = HiloForo.objects.select_related('categoria', 'creado_por', 'creado_por__userprofile')
     
-    # Aplicar filtros solo si se envió el formulario
     if 'aplicar_filtros' in request.GET:
         if categoria_id and categoria_id != 'todas':
             hilos = hilos.filter(categoria_id=categoria_id)
     
-    # Aplicar ordenamiento CORREGIDO
     if orden == 'populares':
         hilos = hilos.order_by('-votos_positivos', '-visitas', '-actualizado_en')
     elif orden == 'antiguos':
         hilos = hilos.order_by('creado_en')
-    else:  # recientes (POR DEFECTO)
-        hilos = hilos.order_by('-creado_en')  # Cambiado de -actualizado_en a -creado_en
+    else:
+        hilos = hilos.order_by('-creado_en')
     
-    # Estadísticas
     stats = {
         'total_hilos': HiloForo.objects.count(),
         'total_respuestas': RespuestaForo.objects.count(),
@@ -433,7 +470,6 @@ def editar_hilo(request, hilo_id):
     """Vista para editar un hilo existente"""
     hilo = get_object_or_404(HiloForo, id=hilo_id)
     
-    # Solo el creador puede editar el hilo
     if request.user != hilo.creado_por:
         messages.error(request, 'No tienes permisos para editar este hilo.')
         return redirect('miapp:detalle_hilo', hilo_id=hilo_id)
@@ -473,7 +509,6 @@ def detalle_hilo(request, hilo_id):
         id=hilo_id
     )
     
-    # Incrementar contador de visitas
     hilo.visitas += 1
     hilo.save()
     
@@ -505,7 +540,6 @@ def eliminar_hilo(request, hilo_id):
     """Vista para eliminar un hilo (solo admin/pasante)"""
     hilo = get_object_or_404(HiloForo, id=hilo_id)
     
-    # Verificar permisos: SOLO admin o pasante pueden eliminar
     puede_eliminar = (
         hasattr(request.user, 'userprofile') and 
         (request.user.userprofile.es_admin() or request.user.userprofile.es_pasante())

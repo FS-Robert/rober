@@ -18,6 +18,9 @@ urlpatterns = [
     path('tests/', views.tests_psicologicos, name='tests'),
     path('contacto/', views.formulario_contacto, name='formulario_contacto'),
     
+    # ==================== PERFIL DE USUARIO ====================
+    path('mi-perfil/', views.mi_perfil, name='mi_perfil'),
+    
     # ==================== DASHBOARDS ESPECÍFICOS ====================
     path('admin/dashboard/', views.admin_dashboard, name='admin_dashboard'),
     path('pasante/dashboard/', views.pasante_dashboard, name='pasante_dashboard'),
