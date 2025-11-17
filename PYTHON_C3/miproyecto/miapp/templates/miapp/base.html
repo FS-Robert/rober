@@ -673,7 +673,9 @@
                                 <div class="user-info">
                                     <div class="user-name">{{ user.get_full_name|default:user.username }}</div>
                                     <div class="user-role" data-role="{{ user.userprofile.tipo_usuario|default:'usuario' }}">
-                                        {% if user.userprofile.tipo_usuario == 'admin' %}
+                                        {% if request.session.viewing_as_user %}
+                                        👁️ Modo Usuario
+                                        {% elif user.userprofile.tipo_usuario == 'admin' %}
                                         Administrador
                                         {% elif user.userprofile.tipo_usuario == 'pasante' %}
                                         Pasante
@@ -684,13 +686,34 @@
                                 </div>
                             </li>
                             <li><hr class="dropdown-divider"></li>
+                            
                             <!-- Enlace a Mi Perfil -->
                             <li>
                                 <a class="dropdown-item" href="{% url 'miapp:mi_perfil' %}">
                                     <i class="fas fa-user me-2"></i>Ver Mi Perfil
                                 </a>
                             </li>
+                            
+                            <!-- Botón "Ver como Usuario" solo para pasantes NO en modo usuario -->
+                            {% if user.is_authenticated and user.userprofile.tipo_usuario == 'pasante' and not request.session.viewing_as_user %}
+                            <li>
+                                <a class="dropdown-item text-info" href="{% url 'miapp:ver_como_usuario' %}">
+                                    <i class="fas fa-eye me-2"></i>Ver como Usuario
+                                </a>
+                            </li>
+                            {% endif %}
+                            
+                            <!-- Botón "Volver a Pasante" solo para pasantes EN modo usuario -->
+                            {% if user.is_authenticated and user.userprofile.tipo_usuario == 'pasante' and request.session.viewing_as_user %}
+                            <li>
+                                <a class="dropdown-item text-warning" href="{% url 'miapp:volver_a_pasante' %}">
+                                    <i class="fas fa-arrow-left me-2"></i>Volver a Pasante
+                                </a>
+                            </li>
+                            {% endif %}
+                            
                             <li><hr class="dropdown-divider"></li>
+                            
                             <!-- Cerrar Sesión dentro del dropdown -->
                             <li>
                                 <a class="dropdown-item logout-dropdown" href="{% url 'miapp:logout' %}">
