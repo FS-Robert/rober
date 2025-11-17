@@ -593,3 +593,230 @@ def mapa_recursos(request):
 def preguntas_frecuentes(request):
     """Vista para la página de preguntas frecuentes"""
     return render(request, 'miapp/preguntas_frecuentes.html')
+
+
+
+
+#============================================================================
+#============================================================================
+# ==================== VISTAS PARA EL TEST PERSONALIZADO ====================
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from .models import (PreguntaTestPersonalizado, OpcionRespuestaPersonalizado, 
+                    RespuestaTestPersonalizado, ResultadoTestPersonalizado, ContenidoPersonalizado)
+
+@login_required
+def realizar_test(request):
+    """Vista para que los pacientes realicen el test"""
+    print("🔍 DEBUG: Entrando a realizar_test")
+    print(f"🔍 DEBUG: Método: {request.method}")
+    print(f"🔍 DEBUG: Usuario: {request.user}")
+    
+    if request.method == 'POST':
+        print("🔍 DEBUG: Procesando POST...")
+        # Procesar respuestas
+        puntaje_total = 0
+        respuestas = []
+        
+        for key, value in request.POST.items():
+            if key.startswith('pregunta_'):
+                pregunta_id = key.replace('pregunta_', '')
+                try:
+                    pregunta = PreguntaTestPersonalizado.objects.get(id=pregunta_id)
+                    opcion = OpcionRespuestaPersonalizado.objects.get(id=value)
+                    puntaje_total += opcion.puntaje
+                    
+                    # Guardar respuesta
+                    respuesta = RespuestaTestPersonalizado(
+                        paciente=request.user,
+                        pregunta=pregunta,
+                        opcion_elegida=opcion
+                    )
+                    respuestas.append(respuesta)
+                    
+                except (PreguntaTestPersonalizado.DoesNotExist, OpcionRespuestaPersonalizado.DoesNotExist):
+                    pass
+        
+        # Guardar todas las respuestas
+        RespuestaTestPersonalizado.objects.bulk_create(respuestas)
+        
+        # Calcular diagnóstico
+        diagnostico = calcular_diagnostico(puntaje_total)
+        
+        # Guardar resultado
+        resultado = ResultadoTestPersonalizado(
+            paciente=request.user,
+            puntaje_total=puntaje_total,
+            diagnostico=diagnostico
+        )
+        resultado.save()
+        
+        print(f"🔍 DEBUG: Test completado - Puntaje: {puntaje_total}")
+        return redirect('miapp:resultado_test', resultado_id=resultado.id)  # ← ¡IMPORTANTE!
+    
+    else:
+        print("🔍 DEBUG: Mostrando formulario GET")
+        # Mostrar el test
+        preguntas = PreguntaTestPersonalizado.objects.all().order_by('numero')
+        print(f"🔍 DEBUG: Preguntas encontradas: {preguntas.count()}")
+        
+        return render(request, 'miapp/realizar_test.html', {
+            'preguntas': preguntas,
+            'seccion_actual': 'test'
+        })
+
+def calcular_diagnostico(puntaje_total):
+    """Función para calcular el diagnóstico basado en el puntaje"""
+    if puntaje_total <= 20:
+        return "Bienestar emocional adecuado. Continúa con tus estrategias de afrontamiento positivas."
+    elif puntaje_total <= 40:
+        return "Leve malestar emocional. Podrías beneficiarte de estrategias adicionales de manejo del estrés."
+    elif puntaje_total <= 60:
+        return "Malestar emocional moderado. Recomendable buscar apoyo psicológico y practicar técnicas de relajación."
+    else:
+        return "Malestar emocional significativo. Es importante buscar ayuda profesional de psicología."
+
+@login_required
+def resultado_test(request, resultado_id):
+    """Vista para mostrar el resultado del test"""
+    resultado = get_object_or_404(ResultadoTestPersonalizado, id=resultado_id, paciente=request.user)
+    return render(request, 'miapp/resultado_test.html', {
+        'resultado': resultado,
+        'seccion_actual': 'test'
+    })
+
+
+@login_required
+def ver_resultados_pasante(request):
+    """Vista para que los pasantes vean los resultados DETALLADOS de los pacientes"""
+    print("🔍 DEBUG: Entrando a ver_resultados_pasante")
+    print(f"🔍 DEBUG: Usuario: {request.user.username}")
+    print(f"🔍 DEBUG: Es pasante: {request.user.userprofile.es_pasante()}")
+    
+    if not request.user.userprofile.es_pasante() and not request.user.userprofile.es_admin():
+        print("🔍 DEBUG: Redirigiendo - no es pasante ni admin")
+        return redirect('miapp:index')
+    
+    resultados = ResultadoTestPersonalizado.objects.all().order_by('-fecha_test')
+    print(f"🔍 DEBUG: Resultados encontrados: {resultados.count()}")
+    
+    # Agregar respuestas detalladas a cada resultado
+    resultados_detallados = []
+    for resultado in resultados:
+        respuestas = RespuestaTestPersonalizado.objects.filter(
+            paciente=resultado.paciente
+        ).select_related('pregunta', 'opcion_elegida')
+        
+        print(f"🔍 DEBUG: Resultado de {resultado.paciente.username} - {respuestas.count()} respuestas")
+        
+        resultados_detallados.append({
+            'resultado': resultado,
+            'respuestas': respuestas
+        })
+    
+    print(f"🔍 DEBUG: Enviando {len(resultados_detallados)} resultados al template")
+    
+    return render(request, 'miapp/pasante/ver_resultados.html', {
+        'resultados_detallados': resultados_detallados,
+        'seccion_actual': 'resultados'
+    })
+
+
+@login_required
+def subir_contenido_personalizado(request, paciente_id):
+    """Vista para que los pasantes suban contenido personalizado"""
+    if not request.user.userprofile.es_pasante() and not request.user.userprofile.es_admin():
+        return redirect('miapp:index')  
+    
+    from django.contrib.auth.models import User
+    paciente = get_object_or_404(User, id=paciente_id)
+    
+    if request.method == 'POST':
+        titulo = request.POST.get('titulo')
+        descripcion = request.POST.get('descripcion')
+        tipo_contenido = request.POST.get('tipo_contenido')
+        archivo = request.FILES.get('archivo')
+        url = request.POST.get('url')
+        
+        contenido = ContenidoPersonalizado(
+            pasante=request.user,
+            paciente=paciente,
+            titulo=titulo,
+            descripcion=descripcion,
+            tipo_contenido=tipo_contenido,
+            archivo=archivo,
+            url=url
+        )
+        contenido.save()
+        
+        return redirect('miapp:ver_contenido_personalizado')  
+    
+    
+    return render(request, 'miapp/pasante/subir_contenido.html', {
+        'paciente': paciente,
+        'seccion_actual': 'contenido'
+    })
+
+@login_required
+def ver_contenido_personalizado(request):
+    """Vista para que los pacientes vean su contenido personalizado"""
+    contenido = ContenidoPersonalizado.objects.filter(paciente=request.user).order_by('-fecha_creacion')
+    return render(request, 'miapp/ver_contenido_personalizado.html', {
+        'contenido': contenido,
+        'seccion_actual': 'mi_contenido'
+    })
+
+def calcular_resumen_por_seccion(respuestas):
+    """Calcula un resumen por sección del test"""
+    resumen = {'A': 0, 'B': 0, 'C': 0}
+    for respuesta in respuestas:
+        seccion = respuesta.pregunta.seccion
+        resumen[seccion] += respuesta.opcion_elegida.puntaje
+    return resumen
+
+
+# ==================== VISTAS PARA "VER COMO USUARIO" ====================
+
+def ver_como_usuario(request):
+    """Vista para que los pasantes vean el sitio como usuarios normales"""
+    print("🔍 DEBUG: Activando modo 'Ver como Usuario'")
+    
+    # Verificar que sea pasante o admin
+    if not hasattr(request.user, 'userprofile') or (
+        not request.user.userprofile.es_pasante() and 
+        not request.user.userprofile.es_admin()
+    ):
+        return redirect('miapp:index')
+    
+    # Guardar en sesión que está en modo "ver como usuario"
+    request.session['viewing_as_user'] = True
+    request.session['original_user_type'] = request.user.userprofile.tipo_usuario
+    print(f"🔍 DEBUG: Usuario {request.user.username} entrando en modo usuario")
+    
+    return redirect('miapp:index')
+
+def volver_a_pasante(request):
+    """Volver al modo pasante"""
+    print("🔍 DEBUG: Volviendo al modo pasante")
+    
+    if 'viewing_as_user' in request.session:
+        del request.session['viewing_as_user']
+    if 'original_user_type' in request.session:
+        del request.session['original_user_type']
+    
+    print(f"🔍 DEBUG: Usuario {request.user.username} volviendo a modo pasante")
+    return redirect('miapp:pasante_dashboard')
+
+
+@login_required
+def recursos(request):
+    """Vista para los recursos - Versión mejorada"""
+    try:
+        recursos_list = Recurso.objects.filter(es_publico=True)
+        return render(request, 'miapp/recursos.html', {'recursos': recursos_list})
+    except Exception as e:
+        print(f"🔍 ERROR en vista recursos: {e}")
+        # Si hay error, redirigir a una página segura
+        return redirect('miapp:index')
