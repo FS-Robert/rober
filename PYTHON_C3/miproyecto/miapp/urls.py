@@ -40,5 +40,8 @@ urlpatterns = [
     # ==================== PASANTE (SOLO PASANTE) ====================
     path('pasante/recursos/', views.pasante_gestion_recursos, name='pasante_gestion_recursos'),
     path('pasante/consultas/', views.pasante_consultas, name='pasante_consultas'),
+
+    #======================MAPAAAAAA===============================
+    path('mapa-recursos/', views.mapa_recursos, name='mapa_recursos'),
 ]
 

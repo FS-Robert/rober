@@ -582,3 +582,10 @@ def eliminar_hilo(request, hilo_id):
     }
     
     return render(request, 'miapp/eliminar_hilo.html', context)
+
+@login_required
+def mapa_recursos(request):
+    """
+    Vista para el mapa de recursos de emergencia y lugares tranquilos
+    """
+    return render(request, 'miapp/mapa_recursos.html')
