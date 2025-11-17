@@ -46,5 +46,17 @@ urlpatterns = [
 
       # ==================== PREGUNTAS FRECUENTES ====================
     path('preguntas-frecuentes/', views.preguntas_frecuentes, name='preguntas_frecuentes'),
+
+    
+    # ==================== URLs para el Test Personalizado ===========
+    path('realizar-test/', views.realizar_test, name='realizar_test'),
+    path('resultado-test/<int:resultado_id>/', views.resultado_test, name='resultado_test'),
+    path('ver-resultados/', views.ver_resultados_pasante, name='ver_resultados_pasante'),
+    path('subir-contenido/<int:paciente_id>/', views.subir_contenido_personalizado, name='subir_contenido_personalizado'),
+    path('mi-contenido/', views.ver_contenido_personalizado, name='ver_contenido_personalizado'),
+
+    # ===================== VER COMO USUARIO =====================
+    path('ver-como-usuario/', views.ver_como_usuario, name='ver_como_usuario'),
+    path('volver-a-pasante/', views.volver_a_pasante, name='volver_a_pasante'), 
 ]
 
