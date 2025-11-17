@@ -249,3 +249,63 @@ class VotoRespuesta(models.Model):
         unique_together = ['respuesta', 'usuario']
         verbose_name = 'Voto de Respuesta'
         verbose_name_plural = 'Votos de Respuestas'
+
+
+
+
+
+#====================================================================
+# TEST PSICOLÓGICO PERSONALIZADO
+#====================================================================
+# Modelos para el Test Psicológico Personalizado
+class PreguntaTestPersonalizado(models.Model):
+    numero = models.IntegerField()
+    texto = models.TextField()
+    seccion = models.CharField(max_length=1)  # A, B, C
+
+    def __str__(self):
+        return f"{self.numero}. {self.texto[:50]}..."
+
+class OpcionRespuestaPersonalizado(models.Model):
+    pregunta = models.ForeignKey(PreguntaTestPersonalizado, on_delete=models.CASCADE)
+    valor = models.CharField(max_length=50)
+    texto = models.CharField(max_length=200)
+    puntaje = models.IntegerField()
+
+    def __str__(self):
+        return f"{self.pregunta.numero} - {self.texto}"
+
+class RespuestaTestPersonalizado(models.Model):
+    paciente = models.ForeignKey('auth.User', on_delete=models.CASCADE)
+    pregunta = models.ForeignKey(PreguntaTestPersonalizado, on_delete=models.CASCADE)
+    opcion_elegida = models.ForeignKey(OpcionRespuestaPersonalizado, on_delete=models.CASCADE)
+    fecha_respuesta = models.DateTimeField(auto_now_add=True)
+
+class ResultadoTestPersonalizado(models.Model):
+    paciente = models.ForeignKey('auth.User', on_delete=models.CASCADE)
+    fecha_test = models.DateTimeField(auto_now_add=True)
+    puntaje_total = models.IntegerField()
+    diagnostico = models.TextField()
+
+    def __str__(self):
+        return f"Test de {self.paciente.username} - {self.fecha_test}"
+
+class ContenidoPersonalizado(models.Model):
+    TIPO_CONTENIDO = [
+        ('video', 'Video'),
+        ('infografia', 'Infografía'),
+        ('articulo', 'Artículo'),
+        ('ejercicio', 'Ejercicio'),
+    ]
+
+    pasante = models.ForeignKey('auth.User', on_delete=models.CASCADE)
+    paciente = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='contenido_personalizado')
+    titulo = models.CharField(max_length=200)
+    descripcion = models.TextField()
+    tipo_contenido = models.CharField(max_length=20, choices=TIPO_CONTENIDO)
+    archivo = models.FileField(upload_to='contenido_personalizado/', blank=True, null=True)
+    url = models.URLField(blank=True)
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.titulo} - Para {self.paciente.username}"
