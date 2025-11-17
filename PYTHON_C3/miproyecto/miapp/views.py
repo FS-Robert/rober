@@ -589,3 +589,7 @@ def mapa_recursos(request):
     Vista para el mapa de recursos de emergencia y lugares tranquilos
     """
     return render(request, 'miapp/mapa_recursos.html')
+
+def preguntas_frecuentes(request):
+    """Vista para la página de preguntas frecuentes"""
+    return render(request, 'miapp/preguntas_frecuentes.html')

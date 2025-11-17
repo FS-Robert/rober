@@ -43,5 +43,8 @@ urlpatterns = [
 
     #======================MAPAAAAAA===============================
     path('mapa-recursos/', views.mapa_recursos, name='mapa_recursos'),
+
+      # ==================== PREGUNTAS FRECUENTES ====================
+    path('preguntas-frecuentes/', views.preguntas_frecuentes, name='preguntas_frecuentes'),
 ]
 
