@@ -592,7 +592,124 @@
     </div>
 </div>
 
+    <nav class="navbar navbar-expand-lg navbar-light fixed-top" id="mainNavbar">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'miapp:index' %}">
+                <i class="fas fa-peace fa-beat" style="--fa-animation-duration: 2s;"></i>
+                SoulComfort
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <!-- NAVBAR SIMPLIFICADO - TEXTO CORTO -->
+                <ul class="navbar-nav me-auto">
+                    <!-- INICIO - Para todos -->
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}" href="{% url 'miapp:index' %}">
+                            <i class="fas fa-home me-2"></i>Inicio
+                        </a>
+                    </li>
 
+                    
+                    <!-- DASHBOARD ADMIN - Solo para admin -->
+                    {% if user.is_authenticated and user.userprofile.tipo_usuario == 'admin' %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'admin/dashboard' in request.path %}active{% endif %}" href="{% url 'miapp:admin_dashboard' %}">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- DASHBOARD PASANTE - Solo para pasante -->
+                    {% if user.is_authenticated and user.userprofile.tipo_usuario == 'pasante' %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'pasante/dashboard' in request.path %}active{% endif %}" href="{% url 'miapp:pasante_dashboard' %}">
+                            <i class="fas fa-user-graduate me-2"></i>Dashboard
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- RECURSOS MULTIMEDIA - Para todos los autenticados -->
+                    {% if user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'recursos_multimedia' %}active{% endif %}" href="{% url 'miapp:recursos_multimedia' %}">
+                            <i class="fas fa-play-circle me-2"></i>Multimedia
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- KIT DE HERRAMIENTAS - Para todos los autenticados -->
+                    {% if user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'recursos' %}active{% endif %}" href="{% url 'miapp:recursos' %}">
+                            <i class="fas fa-toolbox me-2"></i>Herramientas
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- CONTACTO - Para todos los autenticados -->
+                    {% if user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'formulario_contacto' %}active{% endif %}" href="{% url 'miapp:formulario_contacto' %}">
+                            <i class="fas fa-envelope me-2"></i>Contacto
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+                
+                <!-- Dropdown de Perfil - Solo para usuarios autenticados -->
+                <ul class="navbar-nav">
+                    {% if user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-perfil dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-2"></i>Mi Perfil
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <!-- Información del usuario -->
+                            <li>
+                                <div class="user-info">
+                                    <div class="user-name">{{ user.get_full_name|default:user.username }}</div>
+                                    <div class="user-role" data-role="{{ user.userprofile.tipo_usuario|default:'usuario' }}">
+                                        {% if user.userprofile.tipo_usuario == 'admin' %}
+                                        Administrador
+                                        {% elif user.userprofile.tipo_usuario == 'pasante' %}
+                                        Pasante
+                                        {% else %}
+                                        Usuario
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <!-- Enlace a Mi Perfil -->
+                            <li>
+                                <a class="dropdown-item" href="{% url 'miapp:mi_perfil' %}">
+                                    <i class="fas fa-user me-2"></i>Ver Mi Perfil
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <!-- Cerrar Sesión dentro del dropdown -->
+                            <li>
+                                <a class="dropdown-item logout-dropdown" href="{% url 'miapp:logout' %}">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Cerrar Sesión
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="btn btn-primary px-4" href="{% url 'miapp:login' %}">
+                            <i class="fas fa-sign-in-alt me-2"></i>Iniciar Sesión
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
 
 
     <!-- Contenido principal -->
